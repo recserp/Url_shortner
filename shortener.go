@@ -27,7 +27,7 @@ type urlRecord struct {
 	ShortURL string `json:"short_url"`
 }
 
-// normalizeURL ensures the URL has an http/https scheme and valid structure.
+
 func normalizeURL(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -46,7 +46,7 @@ func normalizeURL(raw string) (string, error) {
 	return trimmed, nil
 }
 
-// readRecords loads all records from urls.json safely (caller should hold fileMu).
+
 func readRecords() ([]urlRecord, error) {
 	data, err := os.ReadFile(dataFile)
 	if err != nil {
@@ -67,7 +67,6 @@ func readRecords() ([]urlRecord, error) {
 	return records, nil
 }
 
-// writeRecords writes all records to urls.json safely (caller should hold fileMu).
 func writeRecords(records []urlRecord) error {
 	updatedData, err := json.MarshalIndent(records, "", "  ")
 	if err != nil {
@@ -76,7 +75,7 @@ func writeRecords(records []urlRecord) error {
 	return os.WriteFile(dataFile, updatedData, 0644)
 }
 
-// generateShortCode produces a unique 6-character code not yet present in records.
+
 func generateShortCode(records []urlRecord) string {
 	existing := make(map[string]struct{}, len(records))
 	for _, r := range records {
@@ -96,7 +95,7 @@ func generateShortCode(records []urlRecord) string {
 	}
 }
 
-// extractCode supports both plain codes ("Ab12Cd") and legacy "https://main/Ab12Cd.com" entries.
+
 func extractCode(stored string) string {
 	if strings.HasPrefix(stored, "https://main/") && strings.HasSuffix(stored, ".com") {
 		s := strings.TrimPrefix(stored, "https://main/")
@@ -105,7 +104,7 @@ func extractCode(stored string) string {
 	return stored
 }
 
-// isRealURL verifies that the target URL responds to HEAD (falling back to GET if HEAD is blocked).
+
 func isRealURL(inputURL string) bool {
 	client := http.Client{
 		Timeout: 5 * time.Second,
@@ -123,7 +122,6 @@ func isRealURL(inputURL string) bool {
 		if res.StatusCode >= 200 && res.StatusCode < 400 {
 			return true
 		}
-		// Some servers disallow HEAD requests; retry with GET below.
 		if res.StatusCode != http.StatusMethodNotAllowed && res.StatusCode != http.StatusForbidden {
 			return false
 		}
@@ -144,7 +142,6 @@ func isRealURL(inputURL string) bool {
 	return getRes.StatusCode >= 200 && getRes.StatusCode < 400
 }
 
-// saveOrGetURL returns an existing record for inputURL or creates and persists a new one.
 func saveOrGetURL(inputURL string) (urlRecord, bool, error) {
 	fileMu.Lock()
 	defer fileMu.Unlock()
@@ -177,7 +174,7 @@ func saveOrGetURL(inputURL string) (urlRecord, bool, error) {
 	return newRecord, false, nil
 }
 
-// getOriginalURL looks up a short code and returns the corresponding long URL.
+
 func getOriginalURL(code string) (string, error) {
 	fileMu.Lock()
 	defer fileMu.Unlock()
@@ -195,7 +192,6 @@ func getOriginalURL(code string) (string, error) {
 	return "", nil
 }
 
-// getAllRecords returns all stored records with normalized short codes.
 func getAllRecords() ([]urlRecord, error) {
 	fileMu.Lock()
 	defer fileMu.Unlock()
